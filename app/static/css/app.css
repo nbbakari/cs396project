@@ -434,3 +434,109 @@ dl.facts dd { margin: 0; }
 .method-steps { counter-reset: step; list-style: none; padding-left: 0; }
 .method-steps li { counter-increment: step; position: relative; padding-left: 2rem; margin-bottom: 0.6rem; }
 .method-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #ccfbf1; color: #115e59; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+/* --- Phase 2 chart pages (visualization dashboard, prediction): cards, tiles, question tabs --- */
+  /* Visualization dashboard: quiet chrome, the data is the only loud thing. */
+  .viz-page {
+    --v-surface: #ffffff;
+    --v-plane: #f6f7f9;
+    --v-ink: #0f172a;
+    --v-ink-2: #475569;
+    --v-muted: #7c8696;
+    --v-line: #e3e7ec;
+    --v-accent: #0d7f72;
+    --v-accent-soft: #e3f4f1;
+    --v-warn: #9a4a0c;
+    --v-warn-soft: #fdf3e7;
+  }
+  .viz-page h1 { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.01em; color: var(--v-ink); }
+  .viz-lede { color: var(--v-ink-2); max-width: 70ch; margin-bottom: 1.25rem; }
+
+  .viz-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; background: var(--v-surface);
+    border: 1px solid var(--v-line); border-radius: 14px; padding: .9rem 1rem; margin-bottom: 1rem; }
+  .viz-filters .field { display: grid; gap: .2rem; min-width: 9rem; flex: 1 1 9rem; max-width: 15rem; }
+  .viz-filters label, .viz-settings label { font-size: .78rem; font-weight: 500; color: var(--v-muted); }
+  .viz-filters .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-left: auto; }
+  .viz-page .form-select { border-color: var(--v-line); border-radius: 8px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+  .kpi { background: var(--v-surface); border: 1px solid var(--v-line); border-radius: 14px; padding: .9rem 1rem; display: grid; gap: .15rem; align-content: start; }
+  .kpi .k-label { font-size: .8rem; color: var(--v-muted); font-weight: 500; }
+  .kpi .k-value { font-size: 1.65rem; font-weight: 650; color: var(--v-ink); line-height: 1.15; }
+  .kpi .k-sub { font-size: .8rem; color: var(--v-ink-2); }
+
+  .viz-tabs { display: flex; flex-wrap: wrap; gap: .4rem; border: 0; margin-bottom: 1rem; }
+  .viz-tabs .nav-link { border: 1px solid var(--v-line); border-radius: 999px; background: var(--v-surface); color: var(--v-ink-2);
+    font-size: .92rem; padding: .45rem .95rem; }
+  .viz-tabs .nav-link:hover { border-color: #c7cfd8; color: var(--v-ink); }
+  .viz-tabs .nav-link.active { background: var(--v-ink); border-color: var(--v-ink); color: #fff; }
+
+  .viz-settings { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-end; margin-bottom: .75rem; }
+  .viz-settings .field { display: grid; gap: .2rem; min-width: 11rem; }
+  .viz-settings .form-check { margin-bottom: .35rem; }
+  .viz-settings .form-check-label { font-size: .88rem; color: var(--v-ink-2); }
+
+  .viz-card { background: var(--v-surface); border: 1px solid var(--v-line); border-radius: 16px; padding: 1.1rem 1.25rem 1rem;
+    margin-bottom: 1rem; display: grid; gap: .6rem; }
+  .viz-card .c-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; }
+  .viz-card .c-titles { flex: 1 1 22rem; min-width: 0; }
+  .viz-card h2 { font-size: 1.15rem; font-weight: 650; color: var(--v-ink); margin: 0; }
+  .viz-card .c-sub { font-size: .88rem; color: var(--v-muted); margin: .15rem 0 0; }
+  .viz-card .c-actions { display: flex; gap: .35rem; }
+  .viz-card .c-actions button { font-size: .8rem; border: 1px solid var(--v-line); background: var(--v-surface); color: var(--v-ink-2);
+    border-radius: 8px; padding: .25rem .65rem; }
+  .viz-card .c-actions button:hover { border-color: #c7cfd8; color: var(--v-ink); }
+  .viz-card .c-actions button[aria-pressed="true"] { background: var(--v-plane); color: var(--v-ink); }
+  .insight { background: var(--v-accent-soft); border-radius: 10px; padding: .6rem .85rem; color: var(--v-ink); font-size: .95rem; }
+  .insight:empty { display: none; }
+  .insight b { font-weight: 650; }
+  .viz-chart { width: 100%; height: 400px; }
+  .viz-chart.tall { height: 520px; }
+  .c-foot { font-size: .8rem; color: var(--v-muted); }
+  .c-foot:empty { display: none; }
+  .c-foot.warn { color: var(--v-warn); background: var(--v-warn-soft); border-radius: 8px; padding: .45rem .7rem; }
+  .c-table { max-height: 320px; overflow: auto; border: 1px solid var(--v-line); border-radius: 10px; }
+  .c-table table { font-size: .82rem; margin: 0; }
+  .c-table th { position: sticky; top: 0; background: var(--v-plane); font-weight: 600; color: var(--v-ink-2); white-space: nowrap; }
+  .c-table td { font-variant-numeric: tabular-nums; }
+  .viz-empty { color: var(--v-muted); text-align: center; padding: 4rem 1rem; }
+  .viz-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; }
+  .viz-grid-2 .viz-card { margin-bottom: 0; align-content: start; }
+  @media (max-width: 520px) { .viz-grid-2 { grid-template-columns: 1fr; } }
+
+/* Prediction page: "Try it" tab and the year chooser */
+.viz-page .try-search { position: relative; }
+.viz-page .try-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; background: var(--v-surface); border: 1px solid var(--v-line);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); max-height: 18rem; overflow: auto; margin-top: .25rem; }
+.viz-page .try-results button { display: flex; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; border: 0; background: none;
+  padding: .4rem .7rem; font-size: .88rem; color: var(--v-ink); }
+.viz-page .try-results button:hover, .viz-page .try-results button:focus { background: var(--v-plane); }
+.viz-page .try-results small { color: var(--v-muted); white-space: nowrap; }
+.viz-page .try-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .6rem .9rem; }
+.viz-page .try-form .field { display: grid; gap: .2rem; }
+.viz-page .try-form label { font-size: .78rem; font-weight: 500; color: var(--v-muted); }
+.viz-page .try-form .edited { border-color: var(--v-accent); box-shadow: 0 0 0 2px rgba(13, 127, 114, .18); background: var(--v-accent-soft); }
+.viz-page .try-buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.viz-page .try-numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: .75rem 0 .5rem; }
+.viz-page .try-numbers .k-label { font-size: .8rem; color: var(--v-muted); font-weight: 500; }
+.viz-page .try-numbers .k-value { font-size: 1.35rem; font-weight: 650; color: var(--v-ink); line-height: 1.2; }
+.viz-page .verdict { display: inline-block; border-radius: 999px; padding: .2rem .75rem; font-size: .88rem; font-weight: 600; }
+.viz-page .verdict:empty { display: none; }
+.viz-page .verdict.v-good { background: #dff5ea; color: #0b6b45; }
+.viz-page .verdict.v-ok { background: #e6effb; color: #1c5cab; }
+.viz-page .verdict.v-off { background: #fdf0d6; color: #8a5a00; }
+.viz-page .verdict.v-bad { background: #fde4e4; color: #a12726; }
+.viz-page .verdict.v-what { background: var(--v-plane); color: var(--v-ink-2); }
+.viz-page .try-chart { height: 120px; margin-top: .5rem; }
+.viz-page .try-why { font-size: 1rem; font-weight: 650; margin: .5rem 0 .35rem; color: var(--v-ink); }
+.viz-page .try-reasons { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.viz-page .try-reasons li { padding: .45rem .7rem .45rem 2rem; border-radius: 8px; position: relative; font-size: .92rem; color: var(--v-ink); background: var(--v-plane); }
+.viz-page .try-reasons li::before { position: absolute; left: .7rem; top: .45rem; font-weight: 700; }
+.viz-page .try-reasons li.good::before { content: "✓"; color: #0b8a57; }
+.viz-page .try-reasons li.bad::before { content: "!"; color: #c03a39; }
+.viz-page .try-reasons li.info::before { content: "i"; color: var(--v-muted); }
+.viz-page .hl-table td { font-size: .86rem; vertical-align: top; }
+.viz-page .hl-table tr { cursor: pointer; }
+.viz-page .hl-table .why { color: var(--v-muted); font-size: .8rem; }
+.viz-page .years-table td, .viz-page .years-table th { font-size: .88rem; }
+.viz-page #years-check.warn { color: var(--v-warn); background: var(--v-warn-soft); border-radius: 8px; padding: .45rem .7rem; }

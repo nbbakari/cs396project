@@ -17,3 +17,5 @@ __pycache__/
 .DS_Store
 # Original uploads and API responses kept for provenance (local data)
 data/uploads/
+# Trained models (rebuilt with `flask model train`)
+data/models/

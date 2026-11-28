@@ -280,6 +280,12 @@ def _denominator(units: pd.DataFrame, var: Variable) -> pd.Series:
     return units[var.denominator]
 
 
+def group_value(units: pd.DataFrame, var: Variable) -> Optional[float]:
+    """One value for a group of unit-years: a total, a rate (ratio of totals)
+    or an average, as :func:`aggregation` says."""
+    return _aggregate(units, var, aggregation(var))
+
+
 def _aggregate(units: pd.DataFrame, var: Variable, how: str) -> Optional[float]:
     if how == "ratio":
         num = units[var.numerator]

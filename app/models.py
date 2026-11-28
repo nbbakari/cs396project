@@ -336,3 +336,35 @@ class TraciFactor(db.Model):
 
     def __repr__(self) -> str:
         return f"<TraciFactor {self.version} {self.pollutant_name} {self.impact_category}>"
+
+
+class ModelRun(db.Model):
+    """One trained prediction model (Phase 2, week 4).
+
+    The fitted scikit-learn pipeline is saved with joblib at ``file_path``;
+    this row records everything needed to reproduce and interpret it: the
+    target, features, chronological split, every candidate's metrics, the
+    chosen model's parameters, the training ranges used for out-of-range
+    warnings, and the library version. JSON columns hold JSON text.
+    """
+
+    __tablename__ = "model_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    target: Mapped[str] = mapped_column(String(40))
+    best_model: Mapped[str] = mapped_column(String(40))
+    file_path: Mapped[str] = mapped_column(String(500))
+    train_years: Mapped[str] = mapped_column(String(200))
+    validation_year: Mapped[int]
+    test_year: Mapped[int]
+    rows_json: Mapped[str] = mapped_column(Text)
+    features_json: Mapped[str] = mapped_column(Text)
+    metrics_json: Mapped[str] = mapped_column(Text)
+    params_json: Mapped[str] = mapped_column(Text)
+    ranges_json: Mapped[str] = mapped_column(Text)
+    filters_json: Mapped[str] = mapped_column(Text, default="{}")
+    library_version: Mapped[str] = mapped_column(String(40))
+
+    def __repr__(self) -> str:
+        return f"<ModelRun {self.id} {self.target} {self.best_model}>"

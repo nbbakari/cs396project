@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% from "_viz_card.html" import card %}
+{% block title %}Prediction &amp; scenarios &middot; epaData{% endblock %}
+{% block breadcrumb %}Prediction &amp; Scenarios{% endblock %}
+{% block phase_badge %}Phase 2: Data Analysis{% endblock %}
+{% block container_width %}1280px{% endblock %}
+
+{% macro n(v, digits=0) %}{% if v is none %}&ndash;{% else %}{{ v | num(digits) }}{% endif %}{% endmacro %}
+
+{% block content %}
+<div class="viz-page">
+<h1 class="mb-1">Predict CO&#8322; emissions</h1>
+<p class="viz-lede">
+  A machine-learning model learns how much CO&#8322; a power unit emits in a year from how much electricity it makes,
+  how long it runs, its fuel, its type and its pollution-control equipment. It is trained on earlier years and tested
+  on the most recent year it has never seen. Then you can ask &ldquo;what if?&rdquo;: change one thing and see how the prediction moves.
+</p>
+
+{% if not run %}
+<div class="viz-card">
+  <h2>No model trained yet</h2>
+  <p class="c-sub">Training takes a few seconds. It uses every record with reported CO&#8322;, trains a baseline and three models,
+    and keeps the one that does best on the validation year.</p>
+  <form method="post" action="{{ url_for('prediction.train') }}"><button class="btn btn-dark btn-sm px-3" type="submit">Train the model</button></form>
+</div>
+{% else %}
+{% set m = info.metrics %}
+{% set best = m[info.best_model] %}
+{% set split = info.split %}
+
+<div class="kpis">
+  <div class="kpi"><div class="k-label">Chosen model</div><div class="k-value" style="font-size:1.3rem">{{ info.best_label.split(' (')[0] }}</div><div class="k-sub">lowest error on {{ split.validation_year }}, the validation year</div></div>
+  <div class="kpi"><div class="k-label">Explains the variation (R&sup2;)</div><div class="k-value">{{ '%.0f' | format(best.test.r2 * 100) }}%</div><div class="k-sub">on {{ split.test_year }}, a year it never saw</div></div>
+  <div class="kpi"><div class="k-label">Typical error (MAE)</div><div class="k-value">{{ n(best.test.mae) }}</div><div class="k-sub">tons of CO&#8322; per unit, in {{ split.test_year }}</div></div>
+  <div class="kpi"><div class="k-label">Typical % error</div><div class="k-value">{{ '%.0f' | format(best.test.mape) }}%</div><div class="k-sub">units emitting &ge; 1,000 tons</div></div>
+  <div class="kpi"><div class="k-label">Trained on</div><div class="k-value" style="font-size:1.3rem">{{ split.train_years | join(', ') }}</div><div class="k-sub">{{ info.rows.train | num }} records{% if split.mode == 'chosen' %}, years you chose{% endif %}</div></div>
+</div>
+
+<ul class="nav viz-tabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-pane="model" data-bs-toggle="tab" data-bs-target="#pane-model" type="button">How good is the model?</button></li>
+  <li class="nav-item"><button class="nav-link" data-pane="try" data-bs-toggle="tab" data-bs-target="#pane-try" type="button">Try it: predict one unit</button></li>
+  <li class="nav-item"><button class="nav-link" data-pane="sens" data-bs-toggle="tab" data-bs-target="#pane-sens" type="button">What if one thing changes?</button></li>
+  <li class="nav-item"><button class="nav-link" data-pane="scen" data-bs-toggle="tab" data-bs-target="#pane-scen" type="button">What if we change the plan?</button></li>
+  <li class="nav-item"><button class="nav-link" data-pane="how" data-bs-toggle="tab" data-bs-target="#pane-how" type="button">How it works</button></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="pane-model">
+    <div class="viz-card" id="card-metrics-table">
+      <div class="c-head"><div class="c-titles"><h2>Four models, tested on {{ split.test_year }}</h2>
+        <p class="c-sub">Lower MAE and RMSE are better (tons of CO&#8322;); R&sup2; closer to 1 is better. The baseline always guesses the training average, so a useful model must beat it.</p></div>
+        <div class="c-actions"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('prediction.download', format='xlsx') }}">Predictions (Excel)</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('prediction.download', format='csv') }}">CSV</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('prediction.model_json') }}">Model record</a></div></div>
+      <div class="insight" id="metrics-insight"></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" id="metrics-table">
+          <thead><tr><th>Model</th><th class="text-end">MAE {{ split.validation_year }}</th><th class="text-end">MAE {{ split.test_year }}</th><th class="text-end">RMSE {{ split.test_year }}</th><th class="text-end">R&sup2; {{ split.test_year }}</th><th class="text-end">MAPE {{ split.test_year }}</th></tr></thead>
+          <tbody>
+          {% for name, r in m.items() %}
+            <tr class="{{ 'table-success' if name == info.best_model }}">
+              <td>{{ r.label }}{% if name == info.best_model %} <span class="badge text-bg-success">chosen</span>{% endif %}</td>
+              <td class="text-end">{{ n(r.validation.mae) }}</td><td class="text-end">{{ n(r.test.mae) }}</td><td class="text-end">{{ n(r.test.rmse) }}</td>
+              <td class="text-end">{{ '%.3f' | format(r.test.r2) }}</td><td class="text-end">{{ '%.1f' | format(r.test.mape) }}%</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="c-foot">MAE: average size of a miss. RMSE: like MAE but punishes big misses more. R&sup2;: share of the differences between units the model explains. MAPE: average miss as a % of the real value, for units emitting at least 1,000 tons.</div>
+    </div>
+    <div class="viz-grid-2">
+      {{ card('chart-fit', 'Predicted vs real CO₂ in ' ~ split.test_year, 'One dot per unit. Dots on the diagonal line are perfect predictions.') }}
+      {{ card('chart-importance', 'What does the model rely on?', 'How much worse the model gets when one input is shuffled.') }}
+    </div>
+    <div class="viz-card mt-3" id="card-years">
+      <div class="c-head"><div class="c-titles"><h2>Train with different years</h2>
+        <p class="c-sub">Choose which years the model learns from, which year picks the best model, and which year is the final test.
+          They must stay in time order: learn from the past, test on the future.</p></div></div>
+      <form method="post" action="{{ url_for('prediction.train') }}" id="years-form">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2 years-table">
+            <thead><tr><th>Year</th><th class="text-end">Records with CO&#8322;</th><th class="text-center">Learn (train)</th><th class="text-center">Choose model (validate)</th><th class="text-center">Final test</th><th>Now</th></tr></thead>
+            <tbody>
+            {% for y in years %}
+              {% set thin = y.records < 20 %}
+              <tr class="{{ 'text-body-secondary' if thin }}">
+                <td><b>{{ y.year }}</b></td><td class="text-end">{{ y.records | num }}</td>
+                <td class="text-center"><input class="form-check-input" type="checkbox" name="train_years" value="{{ y.year }}" aria-label="Train on {{ y.year }}" {{ 'checked' if y.role == 'train' }} {{ 'disabled' if thin }}></td>
+                <td class="text-center"><input class="form-check-input" type="radio" name="validation_year" value="{{ y.year }}" aria-label="Validate on {{ y.year }}" {{ 'checked' if y.role == 'validation' }} {{ 'disabled' if thin }}></td>
+                <td class="text-center"><input class="form-check-input" type="radio" name="test_year" value="{{ y.year }}" aria-label="Test on {{ y.year }}" {{ 'checked' if y.role == 'test' }} {{ 'disabled' if thin }}></td>
+                <td class="small">{{ y.role }}{% if thin %} (too few records){% endif %}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="c-foot mb-2" id="years-check" aria-live="polite"></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button class="btn btn-sm btn-dark px-3" type="submit" name="mode" value="chosen">Train with these years</button>
+          <button class="btn btn-sm btn-outline-secondary" type="submit" name="mode" value="auto">Let the app choose (recommended)</button>
+          <span class="c-foot">Takes about 10 seconds. Model {{ info.id }} ({{ 'years you chose' if split.mode == 'chosen' else 'years chosen automatically' }}) trained {{ info.created_at[:16].replace('T', ' ') }} UTC with {{ info.library_version }}.</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="pane-try">
+    <div class="viz-settings">
+      <div class="field try-search" style="min-width:22rem"><label for="t-q">Find a {{ split.test_year }} unit (facility, state or unit ID)</label>
+        <input id="t-q" class="form-control form-control-sm" type="search" placeholder="e.g. Lowman, Big Cajun, TX" autocomplete="off">
+        <div class="try-results" id="t-results" hidden></div></div>
+      <div class="field" style="min-width:20rem"><label for="t-unit">Or pick one</label>
+        <select id="t-unit" class="form-select form-select-sm"><option value="">A typical unit (median values)</option>
+          {% for key, label in units %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="viz-grid-2 try-grid">
+      <div class="viz-card">
+        <h2>The unit's inputs</h2>
+        <p class="c-sub mb-2">These are what the model sees. Change any of them and press <b>Predict</b> to ask &ldquo;what if?&rdquo;.
+          Leave electricity blank to see what happens when a unit reports none.</p>
+        <form id="try-form" class="try-form" autocomplete="off">
+          {% for f in numeric %}
+          <div class="field"><label for="t-{{ f }}">{{ feature_info[f][0] }} ({{ feature_info[f][1] }})</label>
+            <input id="t-{{ f }}" name="{{ f }}" class="form-control form-control-sm" type="number" min="0" step="any"></div>
+          {% endfor %}
+          {% for f in categorical %}
+          <div class="field"><label for="t-{{ f }}">{{ feature_info[f][0] }}</label>
+            <select id="t-{{ f }}" name="{{ f }}" class="form-select form-select-sm"></select></div>
+          {% endfor %}
+          <div class="try-buttons">
+            <button class="btn btn-sm btn-dark px-3" type="submit">Predict</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" id="t-reset">Back to the real values</button>
+          </div>
+        </form>
+      </div>
+      <div class="viz-card" id="try-result" aria-live="polite">
+        <h2 id="t-name">&nbsp;</h2>
+        <p class="c-sub" id="t-sub"></p>
+        <div class="try-numbers">
+          <div><div class="k-label">Predicted</div><div class="k-value" id="t-pred">&ndash;</div></div>
+          <div><div class="k-label">Real</div><div class="k-value" id="t-real">&ndash;</div></div>
+          <div><div class="k-label">Miss</div><div class="k-value" id="t-err">&ndash;</div></div>
+        </div>
+        <div id="t-verdict" class="verdict"></div>
+        <div id="chart-try" class="try-chart" role="img" aria-label="Predicted and real CO2 with the range of the model's trees"></div>
+        <h3 class="try-why" id="t-why-title">Why?</h3>
+        <ul class="try-reasons" id="t-reasons"></ul>
+      </div>
+    </div>
+    <div class="insight mt-3" id="hl-summary"></div>
+    <div class="viz-grid-2 mt-3">
+      <div class="viz-card"><h2>Closest predictions</h2><p class="c-sub">{{ split.test_year }} units emitting at least 10,000 tons. Click one to open it above.</p>
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0 hl-table" id="hl-closest"></table></div></div>
+      <div class="viz-card"><h2>Biggest misses</h2><p class="c-sub">The same units, ranked by % error. Click one to see why.</p>
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0 hl-table" id="hl-misses"></table></div></div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="pane-sens">
+    <div class="viz-settings">
+      <div class="field"><label for="s-var">Change</label>
+        <select id="s-var" class="form-select form-select-sm">
+          {% for f in numeric %}<option value="{{ f }}">{{ feature_info[f][0] }} ({{ feature_info[f][1] }})</option>{% endfor %}
+        </select></div>
+      <div class="field" style="min-width:20rem"><label for="s-unit">For</label>
+        <select id="s-unit" class="form-select form-select-sm"><option value="">A typical unit (median values)</option>
+          {% for key, label in units %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    {{ card('chart-sens', 'What if only one thing changes?', 'Everything else about the unit stays the same.') }}
+  </div>
+
+  <div class="tab-pane fade" id="pane-scen">
+    <div class="viz-settings">
+      <div class="field" style="min-width:20rem"><label for="c-unit">Apply to</label>
+        <select id="c-unit" class="form-select form-select-sm"><option value="">Every unit in {{ split.test_year }} (added up)</option>
+          {% for key, label in units %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="c-load">Your scenario: electricity %</label>
+        <input id="c-load" class="form-control form-control-sm" type="number" step="1" placeholder="e.g. 20 or -15"></div>
+      <div class="field"><label for="c-hours">Hours running %</label>
+        <input id="c-hours" class="form-control form-control-sm" type="number" step="1" placeholder="e.g. -10"></div>
+      <div><button id="c-run" class="btn btn-sm btn-dark px-3" type="button">Compare</button></div>
+    </div>
+    <div class="alert alert-warning py-2 small" id="scen-warnings" hidden></div>
+    {{ card('chart-scen', 'What if we change the plan?', 'Predicted CO₂ for each scenario next to the baseline.') }}
+    <div class="c-foot mb-4">
+      <a href="#" id="scen-xlsx">Download these scenarios (Excel, with model details)</a> &middot; <a href="#" id="scen-csv">CSV</a>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="pane-how">
+    <div class="viz-grid-2">
+      <div class="viz-card">
+        <h2>What the model predicts</h2>
+        <p class="mb-1"><b>Target:</b> {{ info.target.label }} ({{ info.target.unit }}), for one unit in one year. A regression: the answer is a number.</p>
+        <p class="mb-1"><b>Inputs it may use:</b></p>
+        <ul class="mb-2">{% for f in info.features.numeric + info.features.categorical %}<li>{{ info.feature_info[f].label }}</li>{% endfor %}</ul>
+        <p class="mb-1"><b>Left out on purpose</b> (target leakage: information that already contains the answer, or would not be known in advance):</p>
+        <ul class="mb-0 small">{% for k, why in info.features.excluded.items() %}<li><code>{{ k }}</code>: {{ why }}</li>{% endfor %}</ul>
+      </div>
+      <div class="viz-card">
+        <h2>How it was trained and tested</h2>
+        <table class="table table-sm mb-2">
+          <tbody>
+            <tr><td>Train (learn)</td><td>{{ split.train_years | join(', ') }}</td><td class="text-end">{{ info.rows.train | num }} records</td></tr>
+            <tr><td>Validate (choose the model)</td><td>{{ split.validation_year }}</td><td class="text-end">{{ info.rows.validation | num }}</td></tr>
+            <tr><td>Test (final check, used once)</td><td>{{ split.test_year }}</td><td class="text-end">{{ info.rows.test | num }}</td></tr>
+            {% for y in split.set_aside_years %}<tr class="text-body-secondary"><td>Set aside</td><td>{{ y }}</td><td class="text-end small">{{ split.set_aside_reason[y | string] }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <p class="small mb-1">Earlier years train, later years test, like real forecasting. A random split would let the model peek at the same plants in the future.</p>
+        <p class="small mb-1"><b>Preprocessing:</b> {{ info.method.preprocessing }}, inside the model pipeline, learned from the training years only.</p>
+        <p class="small mb-1"><b>Choice:</b> {{ info.method.selection }}.</p>
+        <p class="small mb-0"><b>Chosen settings:</b> <code>{{ info.params[info.best_model] | tojson }}</code></p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if run %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<script>
+  window.MODEL = {
+    info: {{ info | tojson }},
+    predictions: "{{ url_for('api.model_predictions') }}",
+    predict: "{{ url_for('api.model_predict') }}",
+    units: "{{ url_for('api.model_units') }}",
+    highlights: "{{ url_for('api.model_highlights') }}",
+    sensitivity: "{{ url_for('api.model_sensitivity') }}",
+    scenarios: "{{ url_for('api.model_scenarios') }}",
+    scenariosDownload: "{{ url_for('prediction.scenarios_download') }}"
+  };
+  window.VIZ_META = () => ['model: ' + window.MODEL.info.best_label + ' (run ' + window.MODEL.info.id + ', ' + window.MODEL.info.library_version + ')',
+    'trained on ' + window.MODEL.info.split.train_years.join(', ') + '; validated on ' + window.MODEL.info.split.validation_year + '; tested on ' + window.MODEL.info.split.test_year];
+</script>
+<script src="{{ url_for('static', filename='js/vizkit.js') }}"></script>
+<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
+{% endif %}
+{% endblock %}

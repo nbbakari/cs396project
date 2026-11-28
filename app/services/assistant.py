@@ -157,6 +157,14 @@ SITE_GUIDE = (
     "and per MWh) with the calculation shown; builder filters plus group_by (state, "
     "primary_fuel, unit_type, year, facility), metric (impact to rank by), version, limit. "
     "/data-sources : where the data comes from (CAMPD, TRACI) and the loaded datasets. "
+    "/prediction : the CO2 prediction model (target: a unit's annual CO2; features: electricity "
+    "generated, hours running, fuel, unit type, control equipment; trained on earlier years, "
+    "validated and tested on later ones; baseline, ridge, decision tree and random forest with "
+    "MAE, RMSE, R2), a one-variable-at-a-time sensitivity curve and what-if scenarios. Training "
+    "is a button the user presses. "
+    "/visualizations : interactive Plotly charts (trends by year, rankings, distributions, "
+    "scatter and correlation heat map, a facility map, TRACI impacts by year); filters state, "
+    "fuel (exact primary fuel), year_min, year_max; each chart has PNG and CSV download buttons. "
     "/coverage : coverage dashboard with records by year and facilities by state. "
     "/compare : year-by-year comparison chart; facility_id (up to 8, comma-separated) or "
     "unit (internal unit keys, which query_epa_database returns as unit_key), metric "
@@ -705,6 +713,8 @@ PAGES = {
     "analysis.impacts": "TRACI impact assessment",
     "main.data_sources": "Data Sources",
     "main.coverage": "Coverage Dashboard",
+    "main.visualizations": "Visualization Dashboard",
+    "prediction.page": "Prediction & Scenarios",
     "retrieval.retrieval_form": "Data Retrieval",
     "upload.upload_form": "File Intake & Validation",
     "upload.review": "Review import",
@@ -720,6 +730,9 @@ DOWNLOADS = {
     "analysis.statistics_download": "Download statistics",
     "analysis.compare_download": "Download comparison",
     "analysis.impacts_download": "Download TRACI impacts",
+    "prediction.download": "Download model predictions",
+    "prediction.scenarios_download": "Download scenario results",
+    "prediction.model_json": "Download model record (JSON)",
 }
 
 

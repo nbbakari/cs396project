@@ -1,0 +1,18 @@
+{# A chart card: question title, plain subtitle, the answer in one sentence,
+   the chart, an optional table view, and a footnote. #}
+{% macro card(id, title, sub, tall=false) %}
+<div class="viz-card" id="card-{{ id }}">
+  <div class="c-head">
+    <div class="c-titles"><h2 data-title>{{ title }}</h2><p class="c-sub" data-sub>{{ sub }}</p></div>
+    <div class="c-actions" role="group" aria-label="Chart actions">
+      <button type="button" data-action="png" data-chart="{{ id }}">Image</button>
+      <button type="button" data-action="csv" data-chart="{{ id }}">Data</button>
+      <button type="button" data-action="table" data-chart="{{ id }}" aria-pressed="false">Table</button>
+    </div>
+  </div>
+  <div class="insight" data-insight aria-live="polite"></div>
+  <div id="{{ id }}" class="viz-chart{{ ' tall' if tall }}" role="img" aria-label="{{ title }}"></div>
+  <div class="c-table" data-table hidden></div>
+  <div class="c-foot" data-foot></div>
+</div>
+{% endmacro %}

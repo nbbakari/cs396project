@@ -30,6 +30,7 @@ Built for CS396 coursework.
 - [Units, assumptions and limitations](#units-assumptions-and-limitations)
 - [Phase 2: analytical data layer](#phase-2-analytical-data-layer)
 - [Phase 2: statistics, comparisons and TRACI impacts](#phase-2-statistics-comparisons-and-traci-impacts)
+- [Phase 2: prediction, sensitivity and scenarios](#phase-2-prediction-sensitivity-and-scenarios)
 - [AI assistant](#ai-assistant)
 - [Glossary](#glossary)
 - [JSON API](#json-api)
@@ -112,7 +113,7 @@ environment and an empty database.
 
    `.env` needs no changes for these steps. Its `SHARED_DATABASE_URL` line is
    a placeholder and is only used by the optional team features.
-3. **Run the automated tests.** `python -m pytest`. Expected: `215 passed`.
+3. **Run the automated tests.** `python -m pytest`. Expected: `262 passed`.
 4. **Start the app.** `flask run`, then open <http://127.0.0.1:5000/>. The
    database `data/epadata.db` is created on the first page load and starts
    empty.
@@ -259,6 +260,8 @@ then created from what that schema stored.
 | Descriptive statistics | `/analysis/statistics` | Phase 2: count, missing, mean, std dev, min, Q1, median, Q3, max, IQR (plus P5/P10/P90/P95, 95% CI, skewness, outliers) of every variable and TRACI impact; optionally by year, state, fuel or unit type; CSV/Excel/JSON |
 | Compare and rank | `/analysis/compare` | Phase 2: facilities, states, fuels, unit types or years on one variable: rank, percentile, z-score, absolute and % difference from a reference, Kruskal–Wallis test; CSV/Excel/JSON |
 | TRACI impact assessment | `/analysis/impacts` | Phase 2: potential impacts by TRACI category (kg CO₂/SO₂/PM2.5/O₃ eq, and per MWh), each pollutant's share, the method with factors, a record checked by hand, totals by state/fuel/unit type/year/facility; CSV/Excel/JSON |
+| Visualization dashboard | `/visualizations` | Phase 2: Plotly charts on the shared analysis engine: trends by year, rankings, histogram and box plots, scatter and correlation heat map, a facility map, TRACI impacts by year. Titles, units, legends, tooltips; PNG and CSV download on every chart; filters kept in the URL |
+| Prediction & scenarios | `/prediction` | Phase 2: trains a baseline, ridge, decision tree and random forest on earlier years and tests on the latest; metrics, predicted vs real, what the model relies on; one-variable-at-a-time sensitivity; scenarios with % change and out-of-range warnings; downloads with model metadata |
 | Analytical dataset builder | `/analysis` | Phase 2: choose records (year range, state, facility, unit, fuel, unit type, controls, program, minimum operating time or gross load); counts of records, facilities, units, states and years; missing-value summary for every variable; variable definitions; preview with derived indicators and year-over-year change; CSV, Excel (with definitions) and saved-configuration downloads; the stored TRACI factors |
 
 ## Search reference
@@ -608,6 +611,41 @@ impact and the TRACI version. The Excel file adds the totals, the groups, the
 factors and an *about* sheet. These are potential impacts for comparing sources,
 not measured harm.
 
+## Phase 2: prediction, sensitivity and scenarios
+
+The full write-up, with results, is in [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md).
+In short (`app/services/prediction.py`):
+
+- **Target:** a unit's annual CO₂ (short tons), a regression.
+- **Features:** electricity generated, hours running, primary fuel, unit type, and SO₂/NOx/particulate controls.
+- **Left out to prevent target leakage:** heat input (EPA calculates CO₂ from it for many units), SO₂/NOx, anything computed from CO₂, IDs and the year.
+- **Chronological split:** the latest year with enough data tests, the year before validates, earlier years train. Thin years are set aside.
+- **Models:** a mean baseline, ridge regression, a decision tree and a random forest, each in a scikit-learn pipeline (median imputation, scaling, one-hot encoding). The lowest validation RMSE wins. MAE, RMSE, R² and MAPE are reported for every model.
+- **Saving:** the chosen pipeline is saved with joblib; its metadata (split, metrics, parameters, training ranges, library version) goes in the `model_runs` table.
+- **Training:** press **Train the model** on `/prediction`, or run `flask model train`.
+- **Choose the years:** on the *How good is the model?* tab, tick the training years and pick the validation and test
+  years, then press **Train with these years** (the app refuses any choice that is not in time order). **Let the app
+  choose** restores the automatic split.
+- **Try it: predict one unit:** search or click a unit (or a dot on the predicted-vs-real chart), edit its inputs and
+  press **Predict**. The page compares the prediction with the real value and explains why it is close or off: no
+  electricity reported (industrial steam boilers), inputs outside the training range, rare fuels or unit types, few
+  training units of that size and fuel, or an unusually efficient or inefficient unit.
+- **Sensitivity:** holds a unit fixed and steps one input across and beyond its training range. The page shades the out-of-range zone.
+- **Scenarios:** change electricity or hours by a percentage for one unit or the whole test year. The page reports (scenario − baseline) / baseline × 100 and warns about values outside the training data or past 8,784 hours.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/model` | the current model's record |
+| `GET /api/model/predictions` | real and predicted CO₂ for every test-year unit |
+| `GET /api/model/sensitivity?variable=&unit=&steps=` | one-variable-at-a-time curve |
+| `GET /api/model/scenarios?unit=&gross_load=&operating_time=` | preset and custom scenarios |
+| `GET /api/model/predict?unit=&gross_load=&operating_time=&primary_fuel=&unit_type=&has_*_control=` | predict one unit (real or typed inputs), with the real value, verdict and reasons it is close or off |
+| `GET /api/model/units?q=` | search the test year's units |
+| `GET /api/model/highlights?n=` | closest predictions and biggest misses, with their main reason |
+| `GET /prediction/download?format=csv\|xlsx` | test-year predictions (Excel adds an *about* sheet) |
+| `GET /prediction/scenarios/download` | scenario results with metadata |
+| `GET /prediction/model.json` | the full reproducibility record |
+
 ## AI assistant
 
 The **Ask AI** tab on the right of every page opens a chat panel. You can:
@@ -728,6 +766,7 @@ All responses are JSON, including errors (`{"error": ..., "detail": ...}`).
 | `GET /api/traci/factors?version=` | Stored TRACI factors (latest version by default) |
 | `GET /api/analysis/statistics` | Descriptive statistics (explorer filters + `level`, `variables`, `group_by`) |
 | `GET /api/analysis/compare` | Group comparison and ranking (explorer filters + `by`, `metric`, `baseline`, `order`, `limit`), with the Kruskal–Wallis test |
+| `GET /api/viz/{timeseries,bar,distribution,scatter,correlation,map,traci}` | Data for the visualization dashboard (filters `state`, `fuel`, `year_min`, `year_max`, `year`; chart options `metric`, `group`, `by`, `limit`, `x`, `y`); same missing-value rule and TRACI factors as the analysis pages |
 | `GET /api/traci/impacts` | TRACI impact assessment (explorer filters + `version`, `group_by`, `metric`, `limit`): totals, per MWh, pollutant shares, groups, a worked example |
 | `GET /api/emissions/interpret?q=` | Reads a plain-English description as search parameters; returns the parameters, how each phrase was read, unused words, and `explorer_url` / `records_url` for the same search |
 
@@ -739,7 +778,7 @@ See `CONNECT.md` for response shapes and front-end integration notes.
 pytest
 ```
 
-The suite (215 tests) runs against an in-memory SQLite database and a temporary
+The suite (252 tests) runs against an in-memory SQLite database and a temporary
 upload folder, and mocks the CAMPD API, so it needs no network or `.env`. It
 covers every validation rule, ingestion and re-import, database constraints,
 the search builder (filters, ranges, top-N, facility totals, group-and-rank,
@@ -778,6 +817,8 @@ epaData/
 │   │   ├── analysis.py      # analytical data layer: missing values, indicators, YoY
 │   │   ├── statistics.py    # descriptive statistics, comparisons, rankings (pandas/SciPy)
 │   │   ├── impacts.py       # TRACI assessment engine: kg, factors, impacts, per MWh
+│   │   ├── visuals.py       # data for the Plotly visualization dashboard
+│   │   ├── prediction.py    # CO2 model: split, training, metrics, sensitivity, scenarios
 │   │   ├── assistant.py     # AI assistant: Gemini plus the database tool it calls
 │   │   ├── traci.py         # EPA TRACI factor import
 │   │   ├── shared.py        # push to / pull from the shared database

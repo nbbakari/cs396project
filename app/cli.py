@@ -35,6 +35,7 @@ from app.services.traci import SOURCE_URL, TraciError, factors_for, read_workboo
 campd_cli = AppGroup("campd", help="Retrieve data from the EPA CAMPD API.")
 data_cli = AppGroup("data", help="Database maintenance.")
 traci_cli = AppGroup("traci", help="EPA TRACI characterization factors.")
+model_cli = AppGroup("model", help="The CO2 prediction model (Phase 2, week 4).")
 
 
 def _fetch_and_import(
@@ -218,3 +219,23 @@ def register_cli(app: Flask) -> None:
     app.cli.add_command(campd_cli)
     app.cli.add_command(data_cli)
     app.cli.add_command(traci_cli)
+    app.cli.add_command(model_cli)
+
+
+@model_cli.command("train")
+def model_train_command():
+    """Train the baseline and three models, choose one, save it."""
+    from app.services import prediction
+
+    try:
+        run = prediction.train()
+    except prediction.PredictionError as exc:
+        raise click.ClickException(str(exc))
+    info = prediction.describe(run)
+    split = info["split"]
+    click.echo(f"Train {', '.join(map(str, split['train_years']))}; validate {split['validation_year']}; "
+               f"test {split['test_year']}; set aside {', '.join(map(str, split['set_aside_years'])) or 'none'}.")
+    for name, m in info["metrics"].items():
+        t = m["test"]
+        click.echo(f"  {name:9s} test MAE {t['mae']:>12,.0f}  RMSE {t['rmse']:>12,.0f}  R2 {t['r2']:.3f}")
+    click.echo(f"Chosen: {info['best_label']} (lowest validation RMSE). Saved {info['file']}.")

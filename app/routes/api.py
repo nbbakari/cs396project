@@ -55,6 +55,7 @@ from app.services.statistics import (
     shown_groups,
 )
 from app.services.traci import CATEGORY_LABELS, factors_for, versions
+from app.services import prediction, visuals
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/ai")
@@ -511,6 +512,151 @@ def traci_impacts():
         "groups": sorted_groups(groups, options["metric"], options["limit"]),
         "worked_example": worked_example(units, cats),
     })
+
+
+# ---------------------------------------------------------------------------
+# Phase 2, week 3: data for the Plotly visualization dashboard
+# ---------------------------------------------------------------------------
+
+
+def _viz(build):
+    """Run a chart builder on the request's parameters; errors become JSON."""
+    try:
+        return jsonify(build(request.args))
+    except visuals.VizError as exc:
+        return jsonify({"error": "Invalid chart parameters", "detail": str(exc)}), 400
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        current_app.logger.exception("chart query failed")
+        return jsonify({"error": "Database query failed", "detail": str(exc)}), 500
+
+
+@api_bp.route("/viz/summary", methods=["GET"])
+def viz_summary():
+    """Headline numbers for the dashboard's selection."""
+    return _viz(visuals.summary)
+
+
+@api_bp.route("/viz/timeseries", methods=["GET"])
+def viz_timeseries():
+    """A metric by year (``metric``, ``group`` = none, state or fuel)."""
+    return _viz(visuals.timeseries)
+
+
+@api_bp.route("/viz/bar", methods=["GET"])
+def viz_bar():
+    """Top N states, fuels or facilities (``metric``, ``by``, ``limit``)."""
+    return _viz(visuals.bar)
+
+
+@api_bp.route("/viz/distribution", methods=["GET"])
+def viz_distribution():
+    """Reported unit-year values of one metric, overall and by fuel."""
+    return _viz(visuals.distribution)
+
+
+@api_bp.route("/viz/scatter", methods=["GET"])
+def viz_scatter():
+    """Every unit-year that reported both ``x`` and ``y``, with Pearson's r."""
+    return _viz(visuals.scatter)
+
+
+@api_bp.route("/viz/correlation", methods=["GET"])
+def viz_correlation():
+    """Correlation matrix over unit-years that reported every measurement."""
+    return _viz(visuals.correlation)
+
+
+@api_bp.route("/viz/map", methods=["GET"])
+def viz_map():
+    """Each facility's value of ``metric`` at its location."""
+    return _viz(visuals.facility_map)
+
+
+@api_bp.route("/viz/traci", methods=["GET"])
+def viz_traci():
+    """TRACI potential impacts by year, from the stored factors."""
+    return _viz(visuals.traci_by_year)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2, weeks 4 and 5: prediction, sensitivity and scenarios
+# ---------------------------------------------------------------------------
+
+
+def _model(build):
+    """Run a prediction helper on the current model; problems become JSON."""
+    try:
+        return jsonify(build(prediction.require_run()))
+    except prediction.PredictionError as exc:
+        status = 404 if "No model" in str(exc) else 400
+        return jsonify({"error": "Prediction not available", "detail": str(exc)}), status
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        current_app.logger.exception("prediction query failed")
+        return jsonify({"error": "Database query failed", "detail": str(exc)}), 500
+
+
+@api_bp.route("/model", methods=["GET"])
+def model_info():
+    """The current model: target, features, split, metrics, parameters, ranges."""
+    return _model(prediction.describe)
+
+
+@api_bp.route("/model/predictions", methods=["GET"])
+def model_predictions():
+    """Actual and predicted CO2 for every test-year unit."""
+    def build(run):
+        part = prediction.test_predictions(run)
+        return {
+            "test_year": run.test_year,
+            "points": {
+                "name": (part["facility_name"].astype(str) + " (" + part["state_code"].astype(str)
+                         + ") unit " + part["epa_unit_id"].astype(str)).tolist(),
+                "unit_key": part["unit_key"].astype(int).tolist(),
+                "fuel": part["primary_fuel"].tolist(),
+                "actual": part[prediction.TARGET].astype(float).tolist(),
+                "predicted": part["predicted"].astype(float).tolist(),
+            },
+        }
+    return _model(build)
+
+
+@api_bp.route("/model/sensitivity", methods=["GET"])
+def model_sensitivity():
+    """One variable at a time (``variable``, optional ``unit`` key, ``steps``)."""
+    return _model(lambda run: prediction.sensitivity(
+        run, (request.args.get("variable") or "gross_load").strip(),
+        request.args.get("unit", type=int), request.args.get("steps", 25, type=int)))
+
+
+@api_bp.route("/model/scenarios", methods=["GET"])
+def model_scenarios():
+    """Preset scenarios plus an optional custom one (``gross_load=10``,
+    ``operating_time=-5``, percent), for one ``unit`` or the test-year fleet."""
+    return _model(lambda run: prediction.scenarios(
+        run, request.args.get("unit", type=int), prediction.parse_changes(request.args)))
+
+
+@api_bp.route("/model/predict", methods=["GET"])
+def model_predict():
+    """Predict one unit: a test-year ``unit`` (optionally with edited inputs,
+    e.g. ``gross_load=500000&primary_fuel=Coal``) or a typical unit, with the
+    real value, the verdict and the reasons it is close or off."""
+    return _model(lambda run: prediction.predict_one(run, request.args.get("unit", type=int), request.args))
+
+
+@api_bp.route("/model/units", methods=["GET"])
+def model_units():
+    """Search the test year's units by facility, state or unit ID (``q``)."""
+    return _model(lambda run: {"units": prediction.find_units(
+        run, request.args.get("q", ""), request.args.get("limit", 15, type=int))})
+
+
+@api_bp.route("/model/highlights", methods=["GET"])
+def model_highlights():
+    """The test year's closest predictions and biggest misses, with reasons."""
+    return _model(lambda run: prediction.highlights(run, request.args.get("n", 8, type=int)))
 
 
 # ---------------------------------------------------------------------------

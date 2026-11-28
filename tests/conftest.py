@@ -51,6 +51,7 @@ def app(tmp_path):
             "TESTING": True,
             "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "MODEL_FOLDER": str(tmp_path / "models"),
             "CAMPD_API_KEY": "test-key",
             "SECRET_KEY": "test",
             # Never touch the developer's real .env or shared database.

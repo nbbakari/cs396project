@@ -103,6 +103,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         MAX_CONTENT_LENGTH=int(os.getenv("MAX_UPLOAD_MB", "32")) * 1024 * 1024,
         # Original files and API responses are kept here for provenance.
         UPLOAD_FOLDER=os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "data" / "uploads")),
+        # Trained prediction models (joblib files); their metadata is in model_runs.
+        MODEL_FOLDER=os.getenv("MODEL_FOLDER", str(BASE_DIR / "data" / "models")),
         # EPA Clean Air Markets Program Data API credentials. The key is read
         # only on the server and sent only in a request header to the EPA.
         CAMPD_API_KEY=_api_key_from_env(),
@@ -133,6 +135,8 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from app import models  # noqa: F401
 
     from app.routes.analysis import analysis_bp
+
+    from app.routes.prediction import prediction_bp
     from app.routes.api import ai_bp, api_bp
     from app.routes.download import download_bp
     from app.routes.main import main_bp
@@ -148,6 +152,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     app.register_blueprint(api_bp)
     app.register_blueprint(ai_bp)
     app.register_blueprint(analysis_bp)
+    app.register_blueprint(prediction_bp)
 
     from app.cli import register_cli
     from app.templating import register_template_helpers

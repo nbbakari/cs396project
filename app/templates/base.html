@@ -45,7 +45,6 @@
             ('main.index', 'Dashboard / Overview'),
             ('main.data_sources', 'Data Sources'),
             ('main.coverage', 'Coverage Dashboard'),
-            ('main.visualizations', 'Visualizations'),
             ('retrieval.retrieval_form', 'Data Retrieval (CAMPD API)'),
             ('upload.upload_form', 'File Intake &amp; Validation'),
             ('main.explorer', 'Data Explorer'),
@@ -74,14 +73,14 @@
             ('analysis.builder', 'Analytical Dataset Builder'),
             ('analysis.statistics', 'Statistics &amp; Comparison'),
             ('analysis.impacts', 'TRACI Impact Indicators'),
+            ('main.visualizations', 'Visualization Dashboard'),
+            ('prediction.page', 'Prediction &amp; Scenarios'),
           ] %}
           <nav class="sidebar-nav nav flex-column gap-1">
             {% for endpoint, label in analysis_items %}
             <a class="nav-link{{ ' active' if active_endpoint == endpoint }}" href="{{ url_for(endpoint) }}"
                {% if active_endpoint == endpoint %}aria-current="page"{% endif %}>{{ label | safe }}</a>
             {% endfor %}
-            <span class="nav-link disabled">Visualization Dashboard <span class="planned-badge">Planned</span></span>
-            <span class="nav-link disabled">Prediction &amp; Scenarios <span class="planned-badge">Planned</span></span>
           </nav>
       
 

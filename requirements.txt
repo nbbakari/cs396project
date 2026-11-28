@@ -18,6 +18,10 @@ openpyxl>=3.1
 # Statistics (confidence intervals, skewness, Kruskal-Wallis test)
 scipy>=1.13
 
+# Prediction models (Phase 2, week 4) and saving them
+scikit-learn>=1.5
+joblib>=1.4
+
 # AI assistant panel (Google Gemini); the app also runs without it
 google-genai>=2.34
 
