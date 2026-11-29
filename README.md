@@ -44,7 +44,7 @@ Built for CS396 coursework.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | **1. Data management** | Retrieval, upload, validation, storage, search, display, download | **Complete** |
-| 2. Analysis | Descriptive statistics, comparisons, visualization, TRACI impact indicators, prediction, sensitivity and scenario analysis | **In progress**: week 1 (TRACI 2.2 factors, missing values, derived indicators, [dataset builder](#phase-2-analytical-data-layer)) and week 2 ([descriptive statistics, comparisons and rankings, TRACI impact assessment](#phase-2-statistics-comparisons-and-traci-impacts)) done |
+| **2. Analysis** | Descriptive statistics, comparisons, visualization, TRACI impact indicators, prediction, sensitivity and scenario analysis | **Complete**: [analytical data layer](#phase-2-analytical-data-layer), [statistics, comparisons and TRACI impacts](#phase-2-statistics-comparisons-and-traci-impacts), interactive visualizations, [prediction, sensitivity and scenarios](#phase-2-prediction-sensitivity-and-scenarios) |
 
 ## Features
 
@@ -113,7 +113,7 @@ environment and an empty database.
 
    `.env` needs no changes for these steps. Its `SHARED_DATABASE_URL` line is
    a placeholder and is only used by the optional team features.
-3. **Run the automated tests.** `python -m pytest`. Expected: `262 passed`.
+3. **Run the automated tests.** `python -m pytest`. Expected: `263 passed`.
 4. **Start the app.** `flask run`, then open <http://127.0.0.1:5000/>. The
    database `data/epadata.db` is created on the first page load and starts
    empty.
@@ -613,7 +613,7 @@ not measured harm.
 
 ## Phase 2: prediction, sensitivity and scenarios
 
-The full write-up, with results, is in [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md).
+A short technical summary, with results, is in [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md); the full Phase 2 report is submitted separately.
 In short (`app/services/prediction.py`):
 
 - **Target:** a unit's annual CO₂ (short tons), a regression.
@@ -623,6 +623,10 @@ In short (`app/services/prediction.py`):
 - **Models:** a mean baseline, ridge regression, a decision tree and a random forest, each in a scikit-learn pipeline (median imputation, scaling, one-hot encoding). The lowest validation RMSE wins. MAE, RMSE, R² and MAPE are reported for every model.
 - **Saving:** the chosen pipeline is saved with joblib; its metadata (split, metrics, parameters, training ranges, library version) goes in the `model_runs` table.
 - **Training:** press **Train the model** on `/prediction`, or run `flask model train`.
+- **What to expect:** the scores depend on which years are loaded. With only the two files from
+  [Reproducing the results](#reproducing-the-results) loaded, the split is train 2015, 2018 and 2019 (Kentucky),
+  validate 2020, test 2024, and ridge regression wins (test R² 0.73). The report's results (random forest, test
+  R² 0.960, MAE 45,737 tons) come from the team database: 25,832 records for 2015, 2016, 2018–2021 and 2025.
 - **Choose the years:** on the *How good is the model?* tab, tick the training years and pick the validation and test
   years, then press **Train with these years** (the app refuses any choice that is not in time order). **Let the app
   choose** restores the automatic split.

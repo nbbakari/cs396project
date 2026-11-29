@@ -29,7 +29,7 @@ page address or from the metadata saved with each download.
 | scikit-learn | the prediction pipeline: imputation, scaling, one-hot encoding, models, metrics, permutation importance |
 | joblib | saving and reloading the trained model |
 | Plotly.js | interactive charts with tooltips and PNG/CSV export |
-| pytest | 262 automated tests |
+| pytest | 263 automated tests |
 
 ## 3. Prediction model (week 4)
 
@@ -129,7 +129,7 @@ further the test year is from the training years, the larger the error, as expec
 
 ## 6. Testing (week 6)
 
-262 automated tests pass (`python -m pytest`). The prediction tests run the whole
+263 automated tests pass (`python -m pytest`). The prediction tests run the whole
 module end to end on a synthetic dataset where the right answers are known:
 - the split is chronological and sets aside a thin year;
 - no feature leaks the target;

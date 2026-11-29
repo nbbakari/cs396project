@@ -171,6 +171,40 @@ def test_downloads_of_reports_and_provenance(client, sample_dataset):
     assert pd.read_excel(io.BytesIO(xlsx.data)).shape[0] == 3
 
 
+def test_report_downloads_stream_without_an_open_app_context(tmp_path):
+    """A real server has no app context held open around the request, as the
+    `app` fixture does, so a query must run inside the CSV stream."""
+    from app import create_app
+    from app.services.ingest import ingest
+    from app.services.validation import read_table, validate
+
+    served = create_app(
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'served.db'}",
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "MODEL_FOLDER": str(tmp_path / "models"),
+            "SECRET_KEY": "test",
+            "ENV_FILE": str(tmp_path / ".env"),
+            "SHARED_DATABASE_URL": None,
+            "GEMINI_API_KEY": None,
+        }
+    )
+    with served.app_context():
+        db.create_all()
+        ingest(
+            validate(read_table(io.BytesIO(sample_csv()), "csv")),
+            dataset_name="sample",
+            data_source="CSV upload",
+            source_type="upload",
+        )
+    client = served.test_client()
+    for url in ("/download/issues", "/download/records", "/download/provenance"):
+        rows = _csv_rows(client.get(url))
+        assert len(rows) > 1, url
+    assert len(_csv_rows(client.get("/download/issues?severity=rejected"))) - 1 == 7
+
+
 def test_original_file_download(client):
     staged_url = _upload(client).headers["Location"]
     client.post(staged_url + "/confirm")

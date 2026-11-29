@@ -17,7 +17,6 @@
   const SEQUENTIAL = [[0, '#cde2fb'], [0.25, '#86b6ef'], [0.5, '#3987e5'], [0.75, '#1c5cab'], [1, '#0d366b']];
   const DIVERGING = [[0, '#184f95'], [0.25, '#86b6ef'], [0.5, '#f0efec'], [0.75, '#ef9a99'], [1, '#b8302f']];
   const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-  const FILTERS = [['state', 'f-state'], ['fuel', 'f-fuel'], ['year_min', 'f-ymin'], ['year_max', 'f-ymax']];
 
   // ---------- numbers in words ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

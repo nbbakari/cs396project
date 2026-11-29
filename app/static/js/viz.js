@@ -17,6 +17,7 @@
   const { T, PALETTE, OTHER, THIN, SEQUENTIAL, DIVERGING, FONT, esc, int, sig, scaleFor, words, withUnit, pct, lc, chem, quantile, merge, layout, card, setCard, message, draw } = window.VizKit;
 
   // ---------- filters, kept in the address ----------
+  const FILTERS = [['state', 'f-state'], ['fuel', 'f-fuel'], ['year_min', 'f-ymin'], ['year_max', 'f-ymax']];
   function filterParams() {
     const p = new URLSearchParams();
     FILTERS.forEach(([key, id]) => { const v = $(id).value; if (v) p.set(key, v); });

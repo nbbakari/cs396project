@@ -100,13 +100,16 @@ def issues():
         stem += "-rejected" if severity == "rejected" else "-warnings"
 
     columns = [("dataset_id", "dataset_id"), *ISSUE_EXPORT_COLUMNS]
-    rows = (
-        [getattr(issue, key) for key, _ in columns]
-        for issue in db.session.scalars(statement.execution_options(yield_per=2000))
-    )
+
+    def rows():
+        # Run the query inside the stream, as /download/records does: a query
+        # started in the view is closed before a CSV stream reads it.
+        for issue in db.session.scalars(statement.execution_options(yield_per=2000)):
+            yield [getattr(issue, key) for key, _ in columns]
+
     return tabular_response(
         [header for _, header in columns],
-        rows,
+        rows(),
         stem,
         requested_format(request.args.get("format")),
     )
