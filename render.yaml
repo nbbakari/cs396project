@@ -1,0 +1,21 @@
+# Render Blueprint: one free web service running the Flask app.
+# The secret values are entered in the Render dashboard, never in this file.
+services:
+  - type: web
+    name: epadata
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash render_start.sh
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SHARED_DATABASE_URL
+        sync: false
+      - key: CAMPD_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

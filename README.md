@@ -36,6 +36,7 @@ Built for CS396 coursework.
 - [JSON API](#json-api)
 - [Running the tests](#running-the-tests)
 - [Project structure](#project-structure)
+- [Deploying online (Render)](#deploying-online-render)
 - [Troubleshooting](#troubleshooting)
 - [Data sources and attribution](#data-sources-and-attribution)
 
@@ -837,6 +838,25 @@ epaData/
 ├── requirements.txt
 └── run.py
 ```
+
+## Deploying online (Render)
+
+The app keeps its data in a SQLite file, so it needs a host that runs it as one
+ordinary server. Serverless hosts such as Vercel wipe files between requests
+and are not suitable. `render.yaml` and `render_start.sh` deploy it on
+[Render](https://render.com)'s free plan:
+
+1. In Render, choose **New > Blueprint** and connect this GitHub repository.
+2. Enter `SHARED_DATABASE_URL` (the team's Supabase connection string) and,
+   optionally, `CAMPD_API_KEY` and `GEMINI_API_KEY`. Render creates `SECRET_KEY`.
+3. Deploy. Each time the server starts, `render_start.sh` creates the
+   database, copies the shared data into it (`flask data pull-shared`), trains
+   the model (`flask model train`) and starts gunicorn. This takes about a minute.
+
+A free instance sleeps after 15 minutes without visits and starts again from
+the shared data on the next visit, so uploads and models made online do not
+last past a restart. The deployed app uses all of the shared data, so its
+counts and model results can differ from the report's.
 
 ## Troubleshooting
 
